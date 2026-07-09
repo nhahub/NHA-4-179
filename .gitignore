@@ -1,0 +1,10 @@
+# Ignore giant raw data dumps
+*.csv
+*.sql
+*.xlsx
+*.json
+*.parquet
+
+# Ignore python environment caches
+__pycache__/
+*.pyc
