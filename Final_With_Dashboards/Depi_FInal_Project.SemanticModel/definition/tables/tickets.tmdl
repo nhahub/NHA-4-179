@@ -1,0 +1,63 @@
+table tickets
+	lineageTag: 07d632f1-5429-4ad6-924d-fc7fba73a327
+
+	column ticket_no
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: 41002849-ff48-4ddd-941a-43c9bed8e61b
+		summarizeBy: none
+		sourceColumn: ticket_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column book_ref
+		dataType: string
+		lineageTag: e3c4167c-a4ab-4b7a-8e28-7591e962f0fa
+		summarizeBy: none
+		sourceColumn: book_ref
+
+		annotation SummarizationSetBy = Automatic
+
+	column passenger_id
+		dataType: string
+		lineageTag: e4a0b034-aeda-4212-9da9-584b777fdcd9
+		summarizeBy: none
+		sourceColumn: passenger_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column passenger_name
+		dataType: string
+		lineageTag: d27ae2b8-839a-4dc5-b968-116b3e78bba7
+		summarizeBy: none
+		sourceColumn: passenger_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_type
+		dataType: string
+		lineageTag: e6ef0ba9-2a0e-45ff-9507-d5e174947b0b
+		summarizeBy: none
+		sourceColumn: trip_type
+
+		annotation SummarizationSetBy = Automatic
+
+	partition tickets = m
+		mode: import
+		source = ```
+				let
+				    Source = Parquet.Document(File.Contents("C:\Users\moham\Downloads\Project\tickets_clean.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    
+				    // 🎛️ VALVE STEP
+				    Apply_Valve = if IsDemoMode then Table.FirstN(Source, 10000) else Source,
+				    
+				    #"Removed Columns" = Table.RemoveColumns(Apply_Valve,{"outbound", "name_length"})
+				in
+				    #"Removed Columns"
+				```
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

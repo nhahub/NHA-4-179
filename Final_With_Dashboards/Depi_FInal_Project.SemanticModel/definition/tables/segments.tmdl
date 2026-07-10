@@ -1,0 +1,88 @@
+table segments
+	lineageTag: 23bd65a9-4765-4707-940a-3b980b4c7438
+
+	column ticket_no
+		dataType: string
+		lineageTag: 9024cefe-e801-4bd0-a8a3-9fa3181978a2
+		summarizeBy: none
+		sourceColumn: ticket_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column flight_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 2ce2f2bb-31bc-4e4d-9c1d-fb825d67bb43
+		summarizeBy: none
+		sourceColumn: flight_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column fare_conditions
+		dataType: string
+		lineageTag: d4ac3c1a-16cb-40b6-8ba0-42665fa93b2a
+		summarizeBy: none
+		sourceColumn: fare_conditions
+
+		annotation SummarizationSetBy = Automatic
+
+	column price
+		dataType: decimal
+		formatString: "£"#,0.###############;-"£"#,0.###############;"£"#,0.###############
+		lineageTag: 366d9d82-9734-4622-bf09-eb61c803d764
+		summarizeBy: sum
+		sourceColumn: price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-GB"}
+
+	column price_category
+		dataType: string
+		lineageTag: add4da60-a556-4a2e-8411-f17a5dc3beeb
+		summarizeBy: none
+		sourceColumn: price_category
+
+		annotation SummarizationSetBy = Automatic
+
+	column price_with_tax
+		dataType: decimal
+		formatString: "£"#,0.###############;-"£"#,0.###############;"£"#,0.###############
+		lineageTag: 29349cba-fe0b-429f-8800-f2b2072d41ca
+		summarizeBy: sum
+		sourceColumn: price_with_tax
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-GB"}
+
+	column segment_key
+		dataType: string
+		isKey
+		lineageTag: 7b4d2ee6-b737-4717-b699-33df5f313b5d
+		summarizeBy: none
+		sourceColumn: segment_key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition segments = m
+		mode: import
+		source = ```
+				let
+				    Source = Parquet.Document(File.Contents("C:\Users\moham\Downloads\Project\segments_clean.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    
+				    // 🎛️ VALVE STEP
+				    Apply_Valve = if IsDemoMode then Table.FirstN(Source, 10000) else Source,
+				    
+				    #"Changed Type" = Table.TransformColumnTypes(Apply_Valve,{{ "price", Currency.Type}, {"price_with_tax", Currency.Type}}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Changed Type",{"above_average_price"}),
+				    #"Inserted Merged Column" = Table.AddColumn(#"Removed Columns", "Merged", each Text.Combine({[ticket_no], "_", Text.From([flight_id], "en-GB")}), type text),
+				    #"Renamed Columns" = Table.RenameColumns(#"Inserted Merged Column",{{"Merged", "segment_key"}})
+				in
+				    #"Renamed Columns"
+				```
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

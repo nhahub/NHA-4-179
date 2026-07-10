@@ -1,0 +1,80 @@
+table airplanes
+	lineageTag: 61708114-1ce2-482a-9589-b80955ee62f0
+
+	column airplane_code
+		dataType: string
+		isKey
+		lineageTag: 2d8efd7b-f371-4778-ab3d-65b941fa3018
+		summarizeBy: none
+		sourceColumn: airplane_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column model
+		dataType: string
+		lineageTag: 0538c11c-66f6-411f-bb52-f2250102a6a9
+		summarizeBy: none
+		sourceColumn: model
+
+		annotation SummarizationSetBy = Automatic
+
+	column range
+		dataType: int64
+		formatString: 0
+		lineageTag: c0922e67-4e86-4e5d-8a47-9c77fecea874
+		summarizeBy: sum
+		sourceColumn: range
+
+		annotation SummarizationSetBy = Automatic
+
+	column speed
+		dataType: int64
+		formatString: 0
+		lineageTag: fe9d6762-dfce-4b4b-9003-da4502ae5805
+		summarizeBy: sum
+		sourceColumn: speed
+
+		annotation SummarizationSetBy = Automatic
+
+	column range_category
+		dataType: string
+		lineageTag: 10fb6901-01e1-48c3-bb2a-40a8ec91db7a
+		summarizeBy: none
+		sourceColumn: range_category
+
+		annotation SummarizationSetBy = Automatic
+
+	column speed_category
+		dataType: string
+		lineageTag: f54d355b-8a68-4e2a-86fe-d5fc36baf2b7
+		summarizeBy: none
+		sourceColumn: speed_category
+
+		annotation SummarizationSetBy = Automatic
+
+	column estimated_max_flight_hours
+		dataType: double
+		lineageTag: 4a907f45-b0ed-41d6-b4e6-e2bb2d28791a
+		summarizeBy: sum
+		sourceColumn: estimated_max_flight_hours
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition airplanes = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents("C:\Users\moham\Downloads\Project\airplanes_data_clean.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    #"Inserted Text Between Delimiters" = Table.AddColumn(Source, "Text Between Delimiters", each Text.BetweenDelimiters([model], "'", "'", 2, 0), type text),
+				    #"Removed Columns" = Table.RemoveColumns(#"Inserted Text Between Delimiters",{"model"}),
+				    #"Renamed Columns" = Table.RenameColumns(#"Removed Columns",{{"Text Between Delimiters", "model"}}),
+				    #"Reordered Columns" = Table.ReorderColumns(#"Renamed Columns",{"airplane_code", "model", "range", "speed", "range_category", "speed_category", "estimated_max_flight_hours"})
+				in
+				    #"Reordered Columns"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

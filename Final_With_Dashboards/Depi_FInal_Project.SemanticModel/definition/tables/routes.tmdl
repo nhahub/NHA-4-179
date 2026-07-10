@@ -1,0 +1,118 @@
+table routes
+	lineageTag: 6ccdac35-496e-4d28-9a02-2de73559b003
+
+	column route_no
+		dataType: string
+		isKey
+		lineageTag: 671ce3bf-fae8-485c-8a88-fb033562b653
+		summarizeBy: none
+		sourceColumn: route_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column departure_airport
+		dataType: string
+		lineageTag: 5925ab4e-7266-4b03-91ac-1474a4fadec3
+		summarizeBy: none
+		sourceColumn: departure_airport
+
+		annotation SummarizationSetBy = Automatic
+
+	column arrival_airport
+		dataType: string
+		lineageTag: a201d738-665d-454a-a003-909b8d47d9fc
+		summarizeBy: none
+		sourceColumn: arrival_airport
+
+		annotation SummarizationSetBy = Automatic
+
+	column airplane_code
+		dataType: string
+		lineageTag: 5244c851-5671-4fe3-8fe2-38519d368db1
+		summarizeBy: none
+		sourceColumn: airplane_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column days_of_week
+		dataType: string
+		lineageTag: 68ddc04b-f9e4-4e2f-87c1-7103b421231b
+		summarizeBy: none
+		sourceColumn: days_of_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_from
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: d091115b-c823-446e-8313-8e27e7625795
+		summarizeBy: none
+		sourceColumn: valid_from
+
+		variation Variation
+			isDefault
+			relationship: 2e77102e-00b7-4c1b-98e3-588ee089dacf
+			defaultHierarchy: LocalDateTable_a22b0926-e372-4aca-919a-959ea6c7f001.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column valid_to
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: d39eff1f-b673-40aa-95f4-966fc3d9748f
+		summarizeBy: none
+		sourceColumn: valid_to
+
+		variation Variation
+			isDefault
+			relationship: ffe3732a-8940-49d7-9f94-f36d2e02efc0
+			defaultHierarchy: LocalDateTable_dd2e8f67-13ae-4b62-ae7e-0432dccc2d48.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column operating_days_count
+		dataType: double
+		lineageTag: b1e25c47-10ac-40d8-876b-5e2755783d0d
+		summarizeBy: sum
+		sourceColumn: operating_days_count
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column duration_minutes
+		dataType: double
+		lineageTag: 508257c6-a3ed-4001-9d2d-bec0b0847d13
+		summarizeBy: sum
+		sourceColumn: duration_minutes
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition routes = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents("C:\Users\moham\Downloads\Project\routes_clean.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    #"Removed Columns" = Table.RemoveColumns(Source,{"duration"}),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Removed Columns",{{"scheduled_time", type time}}),
+				    #"Added Custom" = Table.AddColumn(#"Changed Type", "true_operating_days_count", each Text.Length(Text.Select([days_of_week], {"1".."7"}))),
+				    #"Removed Columns1" = Table.RemoveColumns(#"Added Custom",{"operating_days_count"}),
+				    #"Renamed Columns" = Table.RenameColumns(#"Removed Columns1",{{"true_operating_days_count", "operating_days_count"}}),
+				    #"Reordered Columns" = Table.ReorderColumns(#"Renamed Columns",{"route_no", "departure_airport", "arrival_airport", "airplane_code", "days_of_week", "scheduled_time", "valid_from", "valid_to", "validity_days", "operating_days_count", "duration_minutes", "departure_hour", "daily_route", "same_airport"}),
+				    #"Changed Type1" = Table.TransformColumnTypes(#"Reordered Columns",{{"valid_from", type datetime}, {"valid_to", type datetime}}),
+				    #"Removed Columns2" = Table.RemoveColumns(#"Changed Type1",{"departure_hour"}),
+				    #"Changed Type2" = Table.TransformColumnTypes(#"Removed Columns2",{{"valid_from", type date}, {"valid_to", type date}}),
+				    #"Grouped Rows" = Table.Group(#"Changed Type2", {"route_no"}, {{"valid_from", each List.Min([valid_from]), type nullable date}, {"valid_to", each List.Max([valid_from]), type nullable date}, {"departure_airport", each List.Max([departure_airport]), type nullable text}, {"arrival_airport", each List.Max([arrival_airport]), type nullable text}, {"airplane_code", each List.Max([airplane_code]), type nullable text}, {"days_of_week", each List.Max([days_of_week]), type nullable text}, {"duration_minutes", each List.Max([duration_minutes]), type nullable number}, {"operating_days_count", each List.Max([operating_days_count]), type number}})
+				in
+				    #"Grouped Rows"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

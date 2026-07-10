@@ -1,0 +1,78 @@
+relationship 3404af62-4537-4861-a900-be1b0da55d10
+	joinOnDateBehavior: datePartOnly
+	fromColumn: flights.actual_arrival_date
+	toColumn: LocalDateTable_5ab480f3-c757-4e1c-b72e-2e097e38129e.Date
+
+relationship 91f249f5-662a-4268-bf34-a241075ad76e
+	joinOnDateBehavior: datePartOnly
+	fromColumn: flights.actual_departure_date
+	toColumn: LocalDateTable_9ed9d560-9151-444c-9c8e-799d121be5c9.Date
+
+relationship 0e17d4e6-030f-4e55-ac0d-a16184723a7b
+	joinOnDateBehavior: datePartOnly
+	fromColumn: flights.scheduled_arrival_date
+	toColumn: LocalDateTable_01222a1c-bba2-4a33-8155-d32ef9185c92.Date
+
+relationship 2e77102e-00b7-4c1b-98e3-588ee089dacf
+	joinOnDateBehavior: datePartOnly
+	fromColumn: routes.valid_from
+	toColumn: LocalDateTable_a22b0926-e372-4aca-919a-959ea6c7f001.Date
+
+relationship ffe3732a-8940-49d7-9f94-f36d2e02efc0
+	joinOnDateBehavior: datePartOnly
+	fromColumn: routes.valid_to
+	toColumn: LocalDateTable_dd2e8f67-13ae-4b62-ae7e-0432dccc2d48.Date
+
+relationship AutoDetected_08ce0096-2f59-41df-93c2-2e77a386b78d
+	fromColumn: routes.airplane_code
+	toColumn: airplanes.airplane_code
+
+relationship AutoDetected_2f176ce0-b9fb-435b-b8d5-a7cf28a23ea8
+	fromColumn: dim_seats.airplane_code
+	toColumn: airplanes.airplane_code
+
+relationship AutoDetected_47672f99-4368-496e-8339-49a0517620d7
+	fromColumn: segments.flight_id
+	toColumn: flights.flight_id
+
+relationship AutoDetected_aa6fc909-009e-4e20-9fca-9e27c087c5d9
+	fromColumn: tickets.book_ref
+	toColumn: bookings.book_ref
+
+relationship 35780f16-ee81-46f5-f8ab-3b5beda4a52e
+	fromColumn: routes.arrival_airport
+	toColumn: dim_airports.airport_code
+
+relationship 57e10f80-cafe-6b7e-820f-372c04dd4cbc
+	isActive: false
+	fromColumn: routes.departure_airport
+	toColumn: dim_airports.airport_code
+
+relationship 5f9e0a10-3145-480d-0f3f-d11d0077675b
+	fromColumn: flights.route_no
+	toColumn: routes.route_no
+
+relationship e6441b4d-ab12-169b-5fc4-33ddeef1130a
+	fromColumn: segments.ticket_no
+	toColumn: tickets.ticket_no
+
+relationship 807c3dd9-694c-77c3-5e76-578ec315c107
+	crossFilteringBehavior: bothDirections
+	fromCardinality: one
+	fromColumn: segments.segment_key
+	toColumn: boarding_passes.segment_key
+
+relationship f9116aed-65b6-b812-b02f-baa96e322262
+	fromColumn: bookings.booking_date
+	toColumn: dim_date.Date
+
+relationship fa6fd2a1-913a-7754-5806-6d45793926b2
+	isActive: false
+	fromColumn: flights.scheduled_departure_date
+	toColumn: dim_date.Date
+
+relationship 19970ab0-4ae9-3373-d432-b5bfcbe48058
+	isActive: false
+	fromColumn: boarding_passes.boarding_date
+	toColumn: dim_date.Date
+

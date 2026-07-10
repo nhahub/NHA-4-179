@@ -1,0 +1,131 @@
+table boarding_passes
+	lineageTag: 1f8078db-87a2-4b61-8365-5b91f96f0d68
+
+	column ticket_no
+		dataType: int64
+		formatString: 0
+		lineageTag: 538c587a-2ca5-44fd-922d-6ad1dcd4b353
+		summarizeBy: sum
+		sourceColumn: ticket_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column flight_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 28bb3cd8-591b-419d-ba0a-9825ce497f68
+		summarizeBy: sum
+		sourceColumn: flight_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column seat_no
+		dataType: string
+		lineageTag: a3dab7c2-d4d8-4ad3-8d81-6100e49131e3
+		summarizeBy: none
+		sourceColumn: seat_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column boarding_no
+		dataType: double
+		formatString: 0
+		lineageTag: 9066fcfa-e503-4b69-9914-4b5b860642a3
+		summarizeBy: sum
+		sourceColumn: boarding_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column boarding_time
+		dataType: dateTime
+		formatString: Long Time
+		lineageTag: aee76d93-369a-4430-9572-7804dad05b5b
+		summarizeBy: none
+		sourceColumn: boarding_time
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column boarding_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: d9fc256a-2e0a-4b46-b199-9f02e17dfa9c
+		summarizeBy: none
+		sourceColumn: boarding_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column boarding_hour
+		dataType: double
+		lineageTag: 62db432e-3bf7-45ac-b847-93a219c8bcfa
+		summarizeBy: sum
+		sourceColumn: boarding_hour
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column seat_row
+		dataType: double
+		lineageTag: 35369663-df93-45f5-b3d0-ed1f86f9d361
+		summarizeBy: sum
+		sourceColumn: seat_row
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column seat_letter
+		dataType: string
+		lineageTag: ada46ac1-fe6d-42bf-a2a5-77c54ae68204
+		summarizeBy: none
+		sourceColumn: seat_letter
+
+		annotation SummarizationSetBy = Automatic
+
+	column seat_position
+		dataType: string
+		lineageTag: 74d22d95-b5e2-47cb-9826-8c970b6e61a8
+		summarizeBy: none
+		sourceColumn: seat_position
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment_key
+		dataType: string
+		isKey
+		lineageTag: dd286275-c195-42fd-a73b-97f5595d0d50
+		summarizeBy: none
+		sourceColumn: segment_key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition boarding_passes = m
+		mode: import
+		source = ```
+				let
+				    Source = Parquet.Document(File.Contents("C:\Users\moham\Downloads\Project\boarding_passes_clean.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    
+				    // 🎛️ VALVE STEP
+				    Apply_Valve = if IsDemoMode then Table.FirstN(Source, 10000) else Source,
+				    
+				    #"Inserted Date" = Table.AddColumn(Apply_Valve, "Date", each DateTime.Date([boarding_time]), type date),
+				    #"Reordered Columns" = Table.ReorderColumns(#"Inserted Date",{"ticket_no", "flight_id", "seat_no", "boarding_no", "Date", "boarding_time", "boarding_hour", "seat_row", "seat_letter", "seat_position"}),
+				    #"Renamed Columns" = Table.RenameColumns(#"Reordered Columns",{{"Date", "boarding_date"}}),
+				    #"Inserted Time" = Table.AddColumn(#"Renamed Columns", "Time", each DateTime.Time([boarding_time]), type time),
+				    #"Removed Columns" = Table.RemoveColumns(#"Inserted Time",{"boarding_time"}),
+				    #"Renamed Columns1" = Table.RenameColumns(#"Removed Columns",{{"Time", "boarding_time"}}),
+				    #"Reordered Columns1" = Table.ReorderColumns(#"Renamed Columns1",{"ticket_no", "flight_id", "seat_no", "boarding_no", "boarding_time", "boarding_date", "boarding_hour", "seat_row", "seat_letter", "seat_position"}),
+				    #"Inserted Merged Column" = Table.AddColumn(#"Reordered Columns1", "Merged", each Text.Combine({Text.From([ticket_no], "en-GB"), "_", Text.From([flight_id], "en-GB")}), type text),
+				    #"Renamed Columns2" = Table.RenameColumns(#"Inserted Merged Column",{{"Merged", "segment_key"}})
+				in
+				    #"Renamed Columns2"
+				```
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

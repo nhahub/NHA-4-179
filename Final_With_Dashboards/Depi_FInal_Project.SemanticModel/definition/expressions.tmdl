@@ -1,0 +1,7 @@
+expression IsDemoMode = false meta [IsParameterQuery=true, List={true, false}, DefaultValue=..., Type="Binary", IsParameterQueryRequired=true]
+	lineageTag: 7fb289a8-32c6-49ca-a9d1-4c000940f503
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Logical
+

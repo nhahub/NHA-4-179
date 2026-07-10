@@ -1,0 +1,77 @@
+table dim_seats
+	lineageTag: f61d66a9-59e3-4285-88a6-776063082e87
+
+	column airplane_code
+		dataType: string
+		lineageTag: 1c61b69c-6ffa-458e-b6f5-2da4ad6ebe61
+		summarizeBy: none
+		sourceColumn: airplane_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column seat_no
+		dataType: string
+		lineageTag: 3c033f39-e11d-4f0e-8276-b546ac1673d8
+		summarizeBy: none
+		sourceColumn: seat_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column fare_conditions
+		dataType: string
+		lineageTag: f457358c-8ec8-4510-8a7d-ebb5fdead67c
+		summarizeBy: none
+		sourceColumn: fare_conditions
+
+		annotation SummarizationSetBy = Automatic
+
+	column seat_row
+		dataType: int64
+		formatString: 0
+		lineageTag: 1cd9a8d1-db64-4154-b135-95e4e3e4785f
+		summarizeBy: sum
+		sourceColumn: seat_row
+
+		annotation SummarizationSetBy = Automatic
+
+	column seat_letter
+		dataType: string
+		lineageTag: 868c5769-e4a0-4929-942c-d7a3e664d5b1
+		summarizeBy: none
+		sourceColumn: seat_letter
+
+		annotation SummarizationSetBy = Automatic
+
+	column seat_position
+		dataType: string
+		lineageTag: ff29b536-5d93-4fd9-9bf8-5a48ad11f1f2
+		summarizeBy: none
+		sourceColumn: seat_position
+
+		annotation SummarizationSetBy = Automatic
+
+	column airplane_seat_key
+		dataType: string
+		isKey
+		lineageTag: 17342e4e-bb95-4d3b-bbd7-6eb1474de42d
+		summarizeBy: none
+		sourceColumn: airplane_seat_key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_seats = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents("C:\Users\moham\Downloads\Project\seats_clean.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    #"Filtered Rows" = Table.SelectRows(Source, each true),
+				    #"Replaced Value" = Table.ReplaceValue(#"Filtered Rows",null,"Unknown",Replacer.ReplaceValue,{"seat_position"}),
+				    #"Inserted Merged Column" = Table.AddColumn(#"Replaced Value", "Merged", each Text.Combine({[airplane_code], "_", [seat_no]}), type text),
+				    #"Renamed Columns" = Table.RenameColumns(#"Inserted Merged Column",{{"Merged", "airplane_seat_key"}})
+				in
+				    #"Renamed Columns"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

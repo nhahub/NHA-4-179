@@ -1,0 +1,87 @@
+table bookings
+	lineageTag: f6285730-107a-443f-8475-25c2143f8a8f
+
+	column book_ref
+		dataType: string
+		lineageTag: 1e544f69-cd15-4008-86e7-89b0de5791cd
+		summarizeBy: none
+		sourceColumn: book_ref
+
+		annotation SummarizationSetBy = Automatic
+
+	column booking_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 89cbecc9-bd05-4dd1-af41-d3c5952912ca
+		summarizeBy: none
+		sourceColumn: booking_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column booking_time
+		dataType: dateTime
+		formatString: Long Time
+		lineageTag: ac570fb0-216d-468a-b5bb-47f760cc8264
+		summarizeBy: none
+		sourceColumn: booking_time
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column total_amount
+		dataType: double
+		lineageTag: 1cc05df4-18cd-4802-9be6-7324479f9349
+		summarizeBy: sum
+		sourceColumn: total_amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column booking_hour
+		dataType: int64
+		formatString: 0
+		lineageTag: 33fe5b6a-871c-446d-9ecf-a5b36ed07b6c
+		summarizeBy: sum
+		sourceColumn: booking_hour
+
+		annotation SummarizationSetBy = Automatic
+
+	column booking_category
+		dataType: string
+		lineageTag: 7685cdd7-8d69-49ea-b4cc-be77f3fb823b
+		summarizeBy: none
+		sourceColumn: booking_category
+
+		annotation SummarizationSetBy = Automatic
+
+	partition bookings = m
+		mode: import
+		source = ```
+				let
+				    Source = Parquet.Document(File.Contents("C:\Users\moham\Downloads\Project\bookings_clean.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    
+				    // 🎛️ VALVE STEP
+				    Apply_Valve = if IsDemoMode then Table.FirstN(Source, 10000) else Source,
+				    
+				    #"Added Custom" = Table.AddColumn(Apply_Valve, "timezone", each DateTimeZone.ZoneHours([book_date])),
+				    #"Filtered Rows" = Table.SelectRows(#"Added Custom", each true),
+				    #"Removed Columns" = Table.RemoveColumns(#"Filtered Rows",{"timezone"}),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Removed Columns",{{"book_date", type datetime}}),
+				    #"Inserted Date" = Table.AddColumn(#"Changed Type", "Date", each DateTime.Date([book_date]), type date),
+				    #"Renamed Columns" = Table.RenameColumns(#"Inserted Date",{{"Date", "booking_date"}}),
+				    #"Inserted Time" = Table.AddColumn(#"Renamed Columns", "Time", each DateTime.Time([book_date]), type time),
+				    #"Renamed Columns1" = Table.RenameColumns(#"Inserted Time",{{"Time", "booking_time"}}),
+				    #"Reordered Columns" = Table.ReorderColumns(#"Renamed Columns1",{"book_ref", "booking_date", "booking_time", "book_date", "total_amount", "booking_hour", "booking_category"}),
+				    #"Removed Columns1" = Table.RemoveColumns(#"Reordered Columns",{"book_date"})
+				in
+				    #"Removed Columns1"
+				```
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

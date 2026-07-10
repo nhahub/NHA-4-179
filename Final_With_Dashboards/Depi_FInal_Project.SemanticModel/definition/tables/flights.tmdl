@@ -1,0 +1,277 @@
+table flights
+	lineageTag: cc6db8dd-a777-4310-a441-ce8e02307bc5
+
+	column flight_id
+		dataType: string
+		lineageTag: 6c162d9f-e80c-4a43-bef0-3282ce35500c
+		summarizeBy: none
+		sourceColumn: flight_id
+
+		changedProperty = DataType
+
+		annotation SummarizationSetBy = Automatic
+
+	column route_no
+		dataType: string
+		lineageTag: 86bc8002-8142-4083-99e4-a4095ae932b2
+		summarizeBy: none
+		sourceColumn: route_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 88715516-b7fd-4a84-99e3-1746d7cd53dd
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column actual_arrival_time
+		dataType: dateTime
+		formatString: Long Time
+		lineageTag: 96f25474-520d-48a1-926a-db2d126fe7e2
+		summarizeBy: none
+		sourceColumn: actual_arrival_time
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column actual_arrival_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8652c98d-d22c-47e5-b510-2271dd17f662
+		summarizeBy: none
+		sourceColumn: actual_arrival_date
+
+		variation Variation
+			isDefault
+			relationship: 3404af62-4537-4861-a900-be1b0da55d10
+			defaultHierarchy: LocalDateTable_5ab480f3-c757-4e1c-b72e-2e097e38129e.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column actual_departure_time
+		dataType: dateTime
+		formatString: Long Time
+		lineageTag: dec6ebf9-5d0f-4494-bce0-f302dfa24863
+		summarizeBy: none
+		sourceColumn: actual_departure_time
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column actual_departure_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: ef6bbfe1-3e55-4e89-9770-d8d48a4dfc15
+		summarizeBy: none
+		sourceColumn: actual_departure_date
+
+		variation Variation
+			isDefault
+			relationship: 91f249f5-662a-4268-bf34-a241075ad76e
+			defaultHierarchy: LocalDateTable_9ed9d560-9151-444c-9c8e-799d121be5c9.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column scheduled_arrival_time
+		dataType: dateTime
+		formatString: Long Time
+		lineageTag: dc0fde0a-35df-4b84-af6b-72f77ef88dbd
+		summarizeBy: none
+		sourceColumn: scheduled_arrival_time
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column scheduled_arrival_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 9f37f55e-6068-4be9-914e-8eb8fc2cd680
+		summarizeBy: none
+		sourceColumn: scheduled_arrival_date
+
+		variation Variation
+			isDefault
+			relationship: 0e17d4e6-030f-4e55-ac0d-a16184723a7b
+			defaultHierarchy: LocalDateTable_01222a1c-bba2-4a33-8155-d32ef9185c92.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column scheduled_departure_time
+		dataType: dateTime
+		formatString: Long Time
+		lineageTag: e0e2aa11-470a-4a4c-a9ee-97abf8cabf07
+		summarizeBy: none
+		sourceColumn: scheduled_departure_time
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column scheduled_departure_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 377f6583-f231-42d3-b076-d2eeea427d5b
+		summarizeBy: none
+		sourceColumn: scheduled_departure_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column departure_delay
+		dataType: double
+		lineageTag: c67356d9-263a-4f9f-be1e-ac3bb7f3b3dd
+		summarizeBy: sum
+		sourceColumn: departure_delay
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column arrival_delay
+		dataType: double
+		lineageTag: 333897a6-9057-4850-8d86-7b6dbe948a5b
+		summarizeBy: sum
+		sourceColumn: arrival_delay
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column scheduled_duration
+		dataType: double
+		lineageTag: b7f72c27-86d8-4af0-a8fb-409c8855c1a6
+		summarizeBy: sum
+		sourceColumn: scheduled_duration
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column actual_duration
+		dataType: double
+		lineageTag: 674aabd7-045e-4c4c-a466-19d645f02d02
+		summarizeBy: sum
+		sourceColumn: actual_duration
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column departure_hour
+		dataType: int64
+		formatString: 0
+		lineageTag: 3e9bbdf3-905e-4cf4-b62b-f49b1cc81446
+		summarizeBy: sum
+		sourceColumn: departure_hour
+
+		annotation SummarizationSetBy = Automatic
+
+	column delay_status
+		dataType: string
+		lineageTag: 64f8ff72-cc69-4d8c-bd4e-f376aa11cd6b
+		summarizeBy: none
+		sourceColumn: delay_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column airplane_code =
+			
+			LOOKUPVALUE(
+			    routes[airplane_code],
+			    routes[route_no], flights[route_no]
+			)
+		lineageTag: 462ef263-82e9-4d92-9fe1-4ee92867f37d
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column arrival_airport =
+			
+			LOOKUPVALUE(
+			    routes[arrival_airport],
+			    routes[route_no], flights[route_no]
+			)
+		lineageTag: 8849a3a4-b2a0-4a3e-a18c-c8750a7e8cf4
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column arrival_airport_name =
+			
+			LOOKUPVALUE(
+			    dim_airports[airport_name],
+			    dim_airports[airport_code], flights[arrival_airport]
+			)
+		lineageTag: 5f021f38-5430-401c-ab0e-acdd14fa97a2
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column Flight_ID_F
+		dataType: string
+		lineageTag: 23869241-da6b-4ea8-a7a2-1215c8320c44
+		summarizeBy: none
+		sourceColumn: Flight_ID_F
+
+		annotation SummarizationSetBy = Automatic
+
+	partition flights = m
+		mode: import
+		source = ```
+				let
+				    Source = Parquet.Document(File.Contents("C:\Users\moham\Downloads\Project\flights_clean.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    
+				    Check_Timezones = Table.AddColumn(Source, "Zone_Check", each 
+				        let 
+				            sd = DateTimeZone.ZoneHours([scheduled_departure]),
+				            sa = DateTimeZone.ZoneHours([scheduled_arrival]),
+				            ad = if [actual_departure] <> null then DateTimeZone.ZoneHours([actual_departure]) else 0,
+				            aa = if [actual_arrival] <> null then DateTimeZone.ZoneHours([actual_arrival]) else 0,
+				            Museum = Text.Format("SD: #{0} | SA: #{1} | AD: #{2} | AA: #{3}", {sd, sa, ad, aa})
+				        in 
+				            Museum, type text
+				    ),
+				    #"Filtered Rows" = Table.SelectRows(Check_Timezones, each true),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Filtered Rows",{{"scheduled_departure", type datetime}, {"scheduled_arrival", type datetime}, {"actual_departure", type datetime}, {"actual_arrival", type datetime}}),
+				    #"Inserted Date" = Table.AddColumn(#"Changed Type", "Date", each DateTime.Date([scheduled_departure]), type date),
+				    #"Renamed Columns" = Table.RenameColumns(#"Inserted Date",{{"Date", "scheduled_departure_date"}}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Renamed Columns",{"Zone_Check"}),
+				    #"Inserted Time" = Table.AddColumn(#"Removed Columns", "Time", each DateTime.Time([scheduled_departure]), type time),
+				    #"Renamed Columns1" = Table.RenameColumns(#"Inserted Time",{{"Time", "scheduled_departure_time"}}),
+				    #"Inserted Date1" = Table.AddColumn(#"Renamed Columns1", "Date", each DateTime.Date([scheduled_arrival]), type date),
+				    #"Renamed Columns2" = Table.RenameColumns(#"Inserted Date1",{{"Date", "scheduled_arrival_date"}}),
+				    #"Inserted Time1" = Table.AddColumn(#"Renamed Columns2", "Time", each DateTime.Time([scheduled_arrival]), type time),
+				    #"Renamed Columns3" = Table.RenameColumns(#"Inserted Time1",{{"Time", "scheduled_arrival_time"}}),
+				    #"Inserted Date2" = Table.AddColumn(#"Renamed Columns3", "Date", each DateTime.Date([actual_departure]), type date),
+				    #"Renamed Columns4" = Table.RenameColumns(#"Inserted Date2",{{"Date", "actual_departure_date"}}),
+				    #"Inserted Time2" = Table.AddColumn(#"Renamed Columns4", "Time", each DateTime.Time([actual_departure]), type time),
+				    #"Renamed Columns5" = Table.RenameColumns(#"Inserted Time2",{{"Time", "actual_departure_time"}}),
+				    #"Inserted Date3" = Table.AddColumn(#"Renamed Columns5", "Date", each DateTime.Date([actual_arrival]), type date),
+				    #"Renamed Columns6" = Table.RenameColumns(#"Inserted Date3",{{"Date", "actual_arrival_date"}}),
+				    #"Inserted Time3" = Table.AddColumn(#"Renamed Columns6", "Time", each DateTime.Time([actual_arrival]), type time),
+				    #"Renamed Columns7" = Table.RenameColumns(#"Inserted Time3",{{"Time", "actual_arrival_time"}}),
+				    #"Reordered Columns" = Table.ReorderColumns(#"Renamed Columns7",{"flight_id", "route_no", "status", "scheduled_departure", "scheduled_arrival", "actual_departure", "actual_arrival_time", "actual_arrival_date", "actual_departure_time", "actual_departure_date", "scheduled_arrival_time", "scheduled_arrival_date", "scheduled_departure_time", "scheduled_departure_date", "actual_arrival", "departure_delay", "arrival_delay", "scheduled_duration", "actual_duration", "departure_hour", "delay_status"}),
+				    #"Removed Columns1" = Table.RemoveColumns(#"Reordered Columns",{"actual_departure", "scheduled_arrival", "scheduled_departure", "actual_arrival"}),
+				    #"Inserted Merged Column" = Table.AddColumn(#"Removed Columns1", "Merged", each Text.Combine({"F", Text.From([flight_id], "en-GB")}), type text),
+				    #"Renamed Columns8" = Table.RenameColumns(#"Inserted Merged Column",{{"Merged", "Flight_ID_F"}})
+				in
+				    #"Renamed Columns8"
+				```
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

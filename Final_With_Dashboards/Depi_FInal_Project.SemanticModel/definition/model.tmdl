@@ -1,0 +1,34 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-GB
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["airplanes","dim_airports","boarding_passes","bookings","flights","routes","dim_seats","segments","tickets","IsDemoMode","Measures (2)"]
+
+annotation PBI_ProTooling = ["DevMode","DaxQueryView_Desktop"]
+
+ref table airplanes
+ref table dim_airports
+ref table boarding_passes
+ref table DateTableTemplate_acfd0d6c-58ce-4353-ba4c-3a0dfa52f03d
+ref table bookings
+ref table flights
+ref table LocalDateTable_5ab480f3-c757-4e1c-b72e-2e097e38129e
+ref table LocalDateTable_9ed9d560-9151-444c-9c8e-799d121be5c9
+ref table LocalDateTable_01222a1c-bba2-4a33-8155-d32ef9185c92
+ref table routes
+ref table LocalDateTable_a22b0926-e372-4aca-919a-959ea6c7f001
+ref table LocalDateTable_dd2e8f67-13ae-4b62-ae7e-0432dccc2d48
+ref table dim_seats
+ref table segments
+ref table tickets
+ref table dim_date
+ref table 'Measures (2)'
+
+ref cultureInfo en-US
+

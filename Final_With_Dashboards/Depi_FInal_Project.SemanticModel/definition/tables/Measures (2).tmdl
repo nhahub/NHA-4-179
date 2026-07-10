@@ -1,0 +1,798 @@
+table 'Measures (2)'
+	lineageTag: e58f50b8-a070-4062-945e-beb7546d4bbe
+
+	measure 'Total Base Revenue' =
+			
+			VAR CurrentTimestamp = NOW()
+			RETURN
+			CALCULATE(
+			    SUM(segments[price]),
+			    FILTER(
+			        flights,
+			        (flights[scheduled_departure_date] + flights[scheduled_departure_time]) <= CurrentTimestamp
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: #,0
+		displayFolder: Financial Dashboard
+		lineageTag: ed7cf98a-110f-46a0-978e-132cefcaaba7
+
+	measure 'Total Gross Revenue' =
+			
+			VAR CurrentTimestamp = NOW()
+			RETURN
+			CALCULATE(
+			    SUM(segments[price_with_tax]),
+			    FILTER(
+			        flights,
+			        (flights[scheduled_departure_date] + flights[scheduled_departure_time]) <= CurrentTimestamp
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: #,0
+		displayFolder: Executive Dashboard
+		lineageTag: 2f78a498-5c80-4689-97b3-2193a71bc277
+
+	measure 'Total Tickets Sold' =
+			
+			VAR CurrentTimestamp = NOW()
+			RETURN
+			CALCULATE(
+			    DISTINCTCOUNT(segments[ticket_no]),
+			    FILTER(
+			        flights,
+			        (flights[scheduled_departure_date] + flights[scheduled_departure_time]) <= CurrentTimestamp
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: 0
+		displayFolder: Executive Dashboard
+		lineageTag: 215c9b70-9da3-40f8-bd2e-54a9173f4bf5
+
+	measure 'Total Flights Handled' =
+			
+			VAR CurrentTimestamp = NOW()
+			RETURN
+			CALCULATE(
+			    DISTINCTCOUNT(flights[flight_id]),
+			    FILTER(
+			        flights,
+			        (flights[scheduled_departure_date] + flights[scheduled_departure_time]) <= CurrentTimestamp
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: 0
+		displayFolder: Executive Dashboard
+		lineageTag: 6fd3a76c-5942-4f08-a4ad-f862f5a74887
+
+	measure 'True Flight Duration' =
+			
+			IF(
+			    [Live Flight Status] = "Scheduled",
+			    0,
+			    COALESCE(
+			        CALCULATE(
+			            AVERAGE(flights[actual_duration]),
+			            USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			        ),
+			        0
+			    )
+			)
+		displayFolder: Flight Dashboard
+		lineageTag: 1f2368e0-d4dd-498e-b611-a94394be9ecc
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Flight Passenger Count' =
+			
+			COALESCE(
+			    CALCULATE(
+			        DISTINCTCOUNT(boarding_passes[ticket_no]),
+			        flights[status] <> "Scheduled"
+			    ),
+			    0
+			)
+		formatString: 0
+		displayFolder: Flight Dashboard
+		lineageTag: 7b460623-697f-454a-8e14-daeda732c5c5
+
+	measure 'Flight Empty Seats' = ```
+			
+			VAR TotalCapacity = 
+			    SUMX(
+			        flights,
+			        VAR CurrentPlane = flights[airplane_code]
+			        RETURN 
+			            CALCULATE(
+			                COUNTROWS(dim_seats), 
+			                ALL(dim_seats), 
+			                dim_seats[airplane_code] = CurrentPlane
+			            )
+			    )
+			RETURN 
+			    MAX(0, TotalCapacity - [Flight Passenger Count]) -- 🛠️ Forces negative numbers to stay at 0
+			```
+		formatString: 0
+		displayFolder: Flight Dashboard
+		lineageTag: e52d4ccf-3aa3-4b7e-bea1-1ea38a5afa56
+
+	measure 'Seat Fill Rate %' = ```
+			
+			VAR TotalCapacity = 
+			    SUMX(
+			        flights,
+			        VAR CurrentPlane = flights[airplane_code]
+			        RETURN 
+			            CALCULATE(
+			                COUNTROWS(dim_seats), 
+			                ALL(dim_seats), 
+			                dim_seats[airplane_code] = CurrentPlane
+			            )
+			    )
+			VAR RawRate = DIVIDE([Flight Passenger Count], TotalCapacity, 0)
+			RETURN 
+			    IF(RawRate > 1, 1, RawRate) -- 🛠️ Caps the fill rate at 1.00 (100%) if data is over capacity
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Flight Dashboard
+		lineageTag: cdd3786a-a016-4c7c-a761-1cd51761d64b
+
+	measure 'Active Airborne Fleet Count' = ```
+			
+			VAR CurrentTime = NOW()
+			RETURN
+			CALCULATE(
+			    DISTINCTCOUNT(flights[airplane_code]),
+			    FILTER(
+			        ALL(flights[scheduled_departure_date], flights[scheduled_departure_time], flights[scheduled_arrival_date], flights[scheduled_arrival_time], flights[airplane_code]),
+			        CurrentTime >= (flights[scheduled_departure_date] + flights[scheduled_departure_time])
+			        && 
+			        CurrentTime <= (flights[scheduled_arrival_date] + flights[scheduled_arrival_time])
+			    ),
+			    REMOVEFILTERS()
+			)
+			```
+		formatString: 0
+		displayFolder: Executive Dashboard
+		lineageTag: 1f0fedff-e54b-4277-9df2-0d22b0ff182d
+
+	measure 'Total Departure Delay Minutes' =
+			
+			IF(
+			    [Live Flight Status] = "Scheduled",
+			    0,
+			    COALESCE(
+			        CALCULATE(
+			            SUM(flights[departure_delay]),
+			            USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			        ),
+			        0
+			    )
+			)
+		formatString: 0
+		displayFolder: Operational Dashboard
+		lineageTag: c76804bf-a272-488c-a689-314deec3fa9a
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	measure 'Total Arrival Delay Minutes' =
+			
+			IF(
+			    [Live Flight Status] = "Scheduled",
+			    0,
+			    COALESCE(
+			        CALCULATE(
+			            SUM(flights[arrival_delay]),
+			            USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			        ),
+			        0
+			    )
+			)
+		formatString: 0
+		displayFolder: Operational Dashboard
+		lineageTag: 943f8c69-5247-43e7-9937-84b7f8896652
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	measure 'tAverage Delay Severity' =
+			
+			CALCULATE(
+			    AVERAGEX(
+			        FILTER(flights, flights[departure_delay] > 0 && flights[status] <> "Scheduled"),
+			        flights[departure_delay]
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: 0
+		displayFolder: Operational Dashboard
+		lineageTag: 672790f7-d85e-4ba1-9c85-511ea9024d7c
+
+	measure 'Flight Delay Rate %' = ```
+			
+			VAR CurrentTimestamp = NOW()
+			VAR HandledFlights = 
+			    CALCULATE(
+			        COUNTROWS(flights),
+			        FILTER(flights, (flights[scheduled_departure_date] + flights[scheduled_departure_time]) <= CurrentTimestamp),
+			        USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			    )
+			VAR DelayedFlights = 
+			    CALCULATE(
+			        COUNTROWS(flights),
+			        FILTER(
+			            flights, 
+			            (flights[scheduled_departure_date] + flights[scheduled_departure_time]) <= CurrentTimestamp 
+			            && flights[departure_delay] > 15
+			        ),
+			        USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			    )
+			RETURN
+			    DIVIDE(DelayedFlights, HandledFlights, 0)
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Operational Dashboard
+		lineageTag: f4012c6f-4abe-4183-80e3-9036210c0316
+
+	measure 'Peak Departure Hour' =
+			
+			CALCULATE(
+			    MAXX(
+			        TOPN(1, VALUES(flights[departure_hour]), [Total Flights Handled]),
+			        flights[departure_hour]
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: 0
+		displayFolder: Operational Dashboard
+		lineageTag: 4168db21-3223-4455-8f0e-2c3554388a93
+
+	measure 'Total Airport Taxes Collected' = [Total Gross Revenue] - [Total Base Revenue]
+		formatString: #,0.###############\ "XDR";-#,0.###############\ "XDR";#,0.###############\ "XDR"
+		displayFolder: Financial Dashboard
+		lineageTag: ea1120ef-301f-4619-b076-f3f78e9dc491
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-150"}
+
+	measure 'Revenue per Passenger' =
+			
+			DIVIDE(
+			    [Total Base Revenue],
+			    DISTINCTCOUNT(tickets[passenger_id]),
+			    0
+			)
+		formatString: #,0.###############\ "XDR";-#,0.###############\ "XDR";#,0.###############\ "XDR"
+		displayFolder: Financial Dashboard
+		lineageTag: 28b3dadd-754d-462e-94c6-ad90c12ee0ad
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-150"}
+
+	measure 'Hourly Airtime Revenue' = ```
+			
+			VAR TotalHours = 
+			    CALCULATE(
+			        SUM(flights[actual_duration]) / 60,
+			        flights[status] <> "Scheduled",
+			        USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			    )
+			RETURN 
+			    DIVIDE([Total Base Revenue], TotalHours, 0)
+			```
+		formatString: #,0
+		displayFolder: Financial Dashboard
+		lineageTag: 708e36c0-3414-422a-bebb-e663f7d7d426
+
+	measure 'Fare Class Revenue' =
+			
+			VAR CurrentTimestamp = NOW()
+			RETURN
+			CALCULATE(
+			    SUM(segments[price]),
+			    FILTER(
+			        flights,
+			        (flights[scheduled_departure_date] + flights[scheduled_departure_time]) <= CurrentTimestamp
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: #,0.###############\ "XDR";-#,0.###############\ "XDR";#,0.###############\ "XDR"
+		displayFolder: Financial Dashboard
+		lineageTag: 2c6fdefe-64f3-4897-9618-85c12162bced
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-150"}
+
+	measure 'Average Revenue per Flight' = ```
+			
+			VAR FlightCount = 
+			    CALCULATE(
+			        DISTINCTCOUNT(flights[flight_id]),
+			        flights[status] <> "Scheduled",
+			        USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			    )
+			RETURN 
+			    DIVIDE([Total Base Revenue], FlightCount, 0)
+			```
+		formatString: #,0
+		displayFolder: Financial Dashboard
+		lineageTag: a9f03ead-b39b-4dc2-8da4-2856ff03610c
+
+	measure 'Network-Wide Load Capacity %' = ```
+			
+			VAR OperationalCapacity = 
+			    CALCULATE(
+			        SUMX(
+			            VALUES(flights[airplane_code]),
+			            VAR CurrentPlane = flights[airplane_code]
+			            -- Wrapping this in CALCULATE forces it to respect the current airplane row context
+			            VAR FlightsCount = CALCULATE(COUNTROWS(flights)) 
+			            VAR SeatsPerPlane = 
+			                CALCULATE(
+			                    COUNTROWS(dim_seats), 
+			                    ALL(dim_seats), 
+			                    dim_seats[airplane_code] = CurrentPlane
+			                )
+			            RETURN FlightsCount * SeatsPerPlane
+			        ),
+			        flights[status] <> "Scheduled",
+			        USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			    )
+			RETURN 
+			    DIVIDE(
+			        CALCULATE(
+			            DISTINCTCOUNT(boarding_passes[ticket_no]), 
+			            flights[status] <> "Scheduled",
+			            -- Added USERELATIONSHIP here so both numerator and denominator use the same date filter
+			            USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			        ), 
+			        OperationalCapacity, 
+			        0
+			    )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Executive Dashboard
+		lineageTag: fe874cfe-f0b7-4e26-a183-3c26135fffa7
+
+	measure 'Fleet OTP %' = ```
+			
+			VAR CurrentTimestamp = NOW()
+			VAR HandledFlights = 
+			    CALCULATE(
+			        COUNTROWS(flights),
+			        FILTER(flights, (flights[scheduled_departure_date] + flights[scheduled_departure_time]) <= CurrentTimestamp),
+			        USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			    )
+			VAR OnTimeFlights = 
+			    CALCULATE(
+			        COUNTROWS(flights),
+			        FILTER(
+			            flights, 
+			            (flights[scheduled_departure_date] + flights[scheduled_departure_time]) <= CurrentTimestamp 
+			            && flights[departure_delay] <= 15
+			        ),
+			        USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			    )
+			RETURN
+			    DIVIDE(OnTimeFlights, HandledFlights, 0)
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Executive Dashboard
+		lineageTag: 16e1d9c0-0652-4145-ada5-7ff8f58623c4
+
+	measure 'Realized Revenue' =
+			
+			VAR CurrentTimestamp = NOW()
+			RETURN
+			CALCULATE(
+			    [Total Gross Revenue],
+			    FILTER(
+			        flights,
+			        (flights[scheduled_arrival_date] + flights[scheduled_arrival_time]) < CurrentTimestamp
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: #,0
+		displayFolder: Financial Dashboard
+		lineageTag: ef5499dc-b319-4c84-af8d-a07475095f5a
+
+	measure 'Pipeline Revenue' =
+			
+			VAR CurrentTimestamp = NOW()
+			RETURN
+			CALCULATE(
+			    SUM(segments[price_with_tax]),
+			    FILTER(
+			        flights,
+			        (flights[scheduled_departure_date] + flights[scheduled_departure_time]) > CurrentTimestamp
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: #,0
+		displayFolder: Financial Dashboard
+		lineageTag: 5ab18b99-f3f2-4a03-8dca-eef6b15de3c0
+
+	measure 'Disruption Rate %' =
+			
+			CALCULATE(
+			    DIVIDE(
+			        CALCULATE(COUNTROWS(flights), flights[departure_delay] > 15 && flights[status] <> "Scheduled"),
+			        CALCULATE(COUNTROWS(flights), flights[status] <> "Scheduled"),
+			        0
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		displayFolder: Executive Dashboard
+		lineageTag: 5a55e96e-7eb2-42eb-b5f2-ce69a63c0946
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Segments per Ticket' =
+			
+			DIVIDE(
+			    COUNTROWS(segments),
+			    DISTINCTCOUNT(segments[ticket_no]),
+			    0
+			)
+		displayFolder: Ticket Dashboard
+		lineageTag: bcde7ccc-7263-4a31-9215-ea0affcf7637
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Check-In Success Rate %' =
+			
+			DIVIDE(
+			    DISTINCTCOUNT(boarding_passes[ticket_no]),
+			    DISTINCTCOUNT(tickets[ticket_no]),
+			    0
+			)
+		displayFolder: Ticket Dashboard
+		lineageTag: 7459e77a-9a4a-4c67-85f6-b54ac50b2a20
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Passenger No-Show Rate %' =
+			
+			VAR TicketsOnRoute = DISTINCTCOUNT(segments[ticket_no])
+			VAR BoardedOnRoute = DISTINCTCOUNT(boarding_passes[ticket_no])
+			RETURN
+			    DIVIDE(TicketsOnRoute - BoardedOnRoute, TicketsOnRoute, 0)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Ticket Dashboard
+		lineageTag: 480acd5f-ceef-4373-9485-c3d2ada7d41d
+
+	measure 'Return Trip Ratio %' =
+			
+			DIVIDE(
+			    CALCULATE(
+			        DISTINCTCOUNT(tickets[ticket_no]),
+			        tickets[trip_type] = "Return"
+			    ),
+			    DISTINCTCOUNT(tickets[ticket_no]),
+			    0
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Ticket Dashboard
+		lineageTag: 28bc6e45-996c-4fec-8aa5-725716a16be4
+
+	measure 'Average Booking Lead Time' =
+			
+			AVERAGEX(
+			    segments,
+			    DATEDIFF(
+			        RELATED(bookings[booking_date]),
+			        RELATED(flights[scheduled_departure_date]),
+			        DAY
+			    )
+			)
+		formatString: 0
+		displayFolder: Ticket Dashboard
+		lineageTag: 2e582fdf-836e-4293-8812-d38a61b27e9d
+
+	measure 'Total Flight Hours Logged' =
+			
+			VAR CurrentTimestamp = NOW()
+			RETURN
+			CALCULATE(
+			    SUM(flights[actual_duration]) / 60,
+			    FILTER(
+			        flights,
+			        (flights[scheduled_departure_date] + flights[scheduled_departure_time]) <= CurrentTimestamp
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: 0
+		displayFolder: Airplanes Dashboard
+		lineageTag: 4690e2d5-5397-4645-8100-d4aac744bd7a
+
+	measure 'Aircraft Utilization Rate %' =
+			
+			AVERAGEX(
+			    airplanes,
+			    VAR OperatingDays = CALCULATE(DISTINCTCOUNT(flights[scheduled_departure_date]))
+			    VAR TotalCapacityHours = airplanes[estimated_max_flight_hours] * OperatingDays
+			    VAR RawUtilization = DIVIDE([Total Flight Hours Logged], TotalCapacityHours, 0)
+			    RETURN
+			        IF(RawUtilization > 1, 1, RawUtilization)
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Airplanes Dashboard
+		lineageTag: bd63ed3c-09eb-452c-b905-6b480af00c1e
+
+	measure 'Revenue Generated per Aircraft' = SUM(segments[price])
+		formatString: 0
+		displayFolder: Airplanes Dashboard
+		lineageTag: 24277028-b95d-4dd1-ad57-97af7cc483ab
+
+	measure 'Average Airtime per Flight' =
+			
+			CALCULATE(
+			    AVERAGE(flights[actual_duration]),
+			    flights[status] <> "Scheduled",
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		displayFolder: Airplanes Dashboard
+		lineageTag: 71005e07-521c-4a25-9afd-e4af31c4cb74
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Most Popular Route' =
+			
+			CONCATENATEX(
+			    TOPN(1, VALUES(routes[route_no]), [Total Tickets Sold]),
+			    routes[route_no],
+			    ", "
+			)
+		displayFolder: Marketing Dashboard
+		lineageTag: 2ad27737-eca8-4c67-aaf6-dbafce1084a7
+
+	measure 'Passengers per Destination' = DISTINCTCOUNT(boarding_passes[ticket_no])
+		formatString: 0
+		displayFolder: Marketing Dashboard
+		lineageTag: 53ab3a66-c2ee-419b-8c11-268541f55fda
+
+	measure 'Premium Seat Upgrade Rate %' =
+			
+			DIVIDE(
+			    CALCULATE(
+			        COUNTROWS(segments),
+			        segments[fare_conditions] <> "Economy"
+			    ),
+			    COUNTROWS(segments),
+			    0
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Marketing Dashboard
+		lineageTag: a2219769-023d-47e2-a715-d8347671395f
+
+	measure 'Booking Velocity' = COUNTROWS(bookings)
+		formatString: 0
+		displayFolder: Marketing Dashboard
+		lineageTag: 68e51862-aa68-41ce-b0ce-947074ad0a78
+
+	measure 'Frequent Flyer Activity' =
+			
+			AVERAGEX(
+			    VALUES(tickets[passenger_id]),
+			    CALCULATE(DISTINCTCOUNT(segments[flight_id]))
+			)
+		displayFolder: Marketing Dashboard
+		lineageTag: 1a989ad8-d975-4960-9aae-57b01c11b474
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Flights Scheduled Today' =
+			
+			CALCULATE(
+			    DISTINCTCOUNT(flights[flight_id]),
+			    flights[scheduled_departure_date] = TODAY(),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: 0
+		displayFolder: Executive Dashboard
+		lineageTag: daf1f7dd-9a0e-4aff-8b57-61a8b55c6a73
+
+	measure 'Flights Completed Today' =
+			
+			CALCULATE(
+			    DISTINCTCOUNT(flights[flight_id]),
+			    flights[scheduled_departure_date] = TODAY(),
+			    flights[status] = "Arrived",
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: 0
+		displayFolder: Executive Dashboard
+		lineageTag: eefe6f01-cb67-40db-a704-40030f6619e8
+
+	measure 'Relative Route Weight %' =
+			
+			DIVIDE(
+			    DISTINCTCOUNT(segments[ticket_no]),
+			    CALCULATE(
+			        DISTINCTCOUNT(segments[ticket_no]),
+			        ALL(routes)
+			    ),
+			    0
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Marketing Dashboard
+		lineageTag: ff32b27a-667d-4ed3-a8da-3264afef60c6
+
+	measure 'Airport Delay Equity Score' =
+			
+			CALCULATE(
+			    DIVIDE(
+			        AVERAGE(flights[arrival_delay]),
+			        CALCULATE(AVERAGE(flights[arrival_delay]), ALL(dim_airports)),
+			        0
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		displayFolder: Marketing Dashboard
+		lineageTag: fbee9561-ebfd-40c9-bb50-ffc2f7ae126e
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Tax Drag %' = DIVIDE([Total Airport Taxes Collected], [Total Gross Revenue], 0)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Financial Dashboard
+		lineageTag: e30aa498-ff60-4113-ab32-de687049fa8a
+
+	measure 'Live Aircraft Location' = ```
+			
+			VAR SelectedAircraft = SELECTEDVALUE(airplanes[airplane_code])
+			VAR LastArrival = 
+			    TOPN(
+			        1, 
+			        FILTER(
+			            ALL(flights), 
+			            flights[airplane_code] = SelectedAircraft && flights[status] = "Arrived"
+			        ), 
+			        flights[actual_arrival_date], DESC, 
+			        flights[actual_arrival_time], DESC
+			    )
+			RETURN 
+			    MAXX(LastArrival, RELATED(routes[arrival_airport]))
+			```
+		displayFolder: Airplanes Dashboard
+		lineageTag: b2e793f2-8349-4642-b294-c5ef0fa9148d
+
+	measure 'Live Flight Status' =
+			
+			VAR DepartureDateTime =
+			    SELECTEDVALUE(flights[scheduled_departure_date]) + SELECTEDVALUE(flights[scheduled_departure_time])
+			
+			VAR ArrivalDateTime =
+			    SELECTEDVALUE(flights[scheduled_arrival_date]) + SELECTEDVALUE(flights[scheduled_arrival_time])
+			
+			RETURN
+			SWITCH(
+			    TRUE(),
+			    ISBLANK(DepartureDateTime), "Select a Flight",
+			    NOW() < DepartureDateTime, "Scheduled",
+			    NOW() <= ArrivalDateTime, "Ongoing",
+			    "Arrived"
+			)
+		displayFolder: Flight Dashboard
+		lineageTag: 57cdf668-2abf-4880-b635-9cff87312ea5
+
+	measure 'Target Route Duration' = MAX(routes[duration_minutes])
+		displayFolder: Flight Dashboard
+		lineageTag: 977739be-04ed-4364-babe-715d9ed3fba2
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Gauge Target Duration' =
+			
+			VAR SelectedRoute = SELECTEDVALUE(flights[route_no])
+			RETURN
+			CALCULATE(
+			    MAX(routes[duration_minutes]),
+			    routes[route_no] = SelectedRoute
+			)
+		displayFolder: Flight Dashboard
+		lineageTag: 200b745a-84bc-452a-9eac-454df986cfae
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Gauge Color Hex' =
+			
+			IF(
+			    [True Flight Duration] > [Gauge Target Duration],
+			    "#EF4444", -- Vibrant Red (Limit Exceeded)
+			    "#60A5FA"  -- Radar Sky Blue (On Schedule / Normal)
+			)
+		displayFolder: Flight Dashboard
+		lineageTag: f310b0ce-7cdb-4df4-884b-64a7659622cf
+
+	measure 'Total Future Flights' =
+			
+			VAR CurrentTimestamp = NOW()
+			RETURN
+			CALCULATE(
+			    COUNTROWS(flights),
+			    FILTER(
+			        flights,
+			        (flights[scheduled_departure_date] + flights[scheduled_departure_time]) > CurrentTimestamp
+			    ),
+			    USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			)
+		formatString: 0
+		displayFolder: Flight Dashboard
+		lineageTag: 0b5df4c4-b010-4871-90cf-5964d7b24b16
+
+	measure 'Map Tickets Sold' = DISTINCTCOUNT(segments[ticket_no])
+		formatString: 0
+		displayFolder: Marketing Dashboard
+		lineageTag: ef50d47a-e59d-49aa-af30-abc020a796b5
+
+	measure 'Total Base Revenue (Flight Date)' =
+			
+			CALCULATE (
+			    SUM ( segments[price] ),
+			    USERELATIONSHIP (
+			        dim_date[Date],
+			        flights[scheduled_departure_date]
+			    )
+			)
+		formatString: "£"#,0.###############;-"£"#,0.###############;"£"#,0.###############
+		displayFolder: Financial Dashboard
+		lineageTag: 35eace10-af06-44cd-b35f-37ceb179e50e
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-GB"}
+
+	measure 'Average Departure Delay Minutes' =
+			
+			IF(
+			    [Live Flight Status] = "Scheduled",
+			    0,
+			    COALESCE(
+			        CALCULATE(
+			            AVERAGE(flights[departure_delay]), -- 🛠️ Swapped SUM for AVERAGE
+			            USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			        ),
+			        0
+			    )
+			)
+		formatString: 0
+		displayFolder: Operational Dashboard
+		lineageTag: 6041f94b-883a-4b6a-91ce-437e749a220d
+
+	measure 'Average Arrival Delay Minutes' =
+			
+			IF(
+			    [Live Flight Status] = "Scheduled",
+			    0,
+			    COALESCE(
+			        CALCULATE(
+			            AVERAGE(flights[arrival_delay]), -- 🛠️ Swapped SUM for AVERAGE
+			            USERELATIONSHIP(dim_date[Date], flights[scheduled_departure_date])
+			        ),
+			        0
+			    )
+			)
+		formatString: 0
+		displayFolder: Operational Dashboard
+		lineageTag: 7dcd775c-a0c3-44b5-ad75-c58063d06ebb
+
+	measure 'Total Gross Revenue (Now)' =
+			
+			CALCULATE(
+			    SUM(segments[price_with_tax]),
+			    FILTER(
+			        flights,
+			        flights[scheduled_departure_date] + flights[scheduled_departure_time] <= NOW()
+			    )
+			)
+		formatString: #,0
+		displayFolder: Executive Dashboard
+		lineageTag: 22279be3-e5b6-4d36-989b-0c8efd63f8c8
+
+	partition 'Measures (2)' = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i44FAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [Column1 = _t]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"Column1", type text}}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Changed Type",{"Column1"})
+				in
+				    #"Removed Columns"
+
+	annotation PBI_ResultType = Table
+

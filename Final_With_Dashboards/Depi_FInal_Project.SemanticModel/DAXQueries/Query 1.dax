@@ -1,0 +1,6 @@
+EVALUATE 
+SELECTCOLUMNS(
+    INFO.MEASURES(),
+    "Measure Name", [Name],
+    "DAX Formula", [Expression]
+)

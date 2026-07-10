@@ -1,0 +1,141 @@
+table dim_date
+	lineageTag: 15d1e405-70c6-43d5-8433-67592f9fc188
+	dataCategory: Time
+
+	column Date
+		isKey
+		formatString: General Date
+		lineageTag: ad875e9b-2461-46a8-b634-b6113f252540
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Date]
+
+		annotation SummarizationSetBy = Automatic
+
+	column DateAsInteger
+		formatString: 0
+		lineageTag: c3995de7-06e4-4fcd-8a73-27e2f6b04004
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [DateAsInteger]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		formatString: 0
+		lineageTag: e14e52b0-a1cd-4e1b-9a63-71d1a022bc7d
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Year]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Number'
+		formatString: 0
+		lineageTag: fafde519-d077-49c6-898c-fa269e726313
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month Number]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Name'
+		lineageTag: ed77c4b8-f758-4820-8f09-a8fc2495ad7e
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month Name]
+		sortByColumn: 'Month Number'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Short'
+		lineageTag: 1ba500a4-9979-4e52-b95e-c099b0d343b7
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month Short]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quarter
+		lineageTag: cd24e22e-2595-45b4-82ca-b1706bb6ecdd
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Quarter]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Year Quarter'
+		lineageTag: 18a30d64-779b-4d98-b420-0df894ee23a1
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Year Quarter]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Day of Week Number'
+		formatString: 0
+		lineageTag: 9a415d35-8962-49a4-816c-793820033715
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Day of Week Number]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Day of Week'
+		lineageTag: 32e81f5e-0dd0-426f-83a1-15e768ecc231
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Day of Week]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Day Short'
+		lineageTag: 2abae5e8-213e-4973-bb3f-f27a74641a33
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Day Short]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Weekend'
+		lineageTag: 21b305d7-458f-4f85-aa95-a7752806e31e
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Is Weekend]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Year Month'
+		lineageTag: 80c9538f-6037-4465-a59f-c46174d47606
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Year Month]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = calculated
+		mode: import
+		source = ```
+				
+				VAR MinYear = 2024  
+				VAR MaxYear = 2028  -- Updated to capture your 2-year data range perfectly
+				RETURN
+				ADDCOLUMNS (
+				    CALENDAR ( DATE ( MinYear, 1, 1 ), DATE ( MaxYear, 12, 31 ) ),
+				    "DateAsInteger", INT ( FORMAT ( [Date], "YYYYMMDD" ) ),
+				    "Year", YEAR ( [Date] ),
+				    "Month Number", MONTH ( [Date] ),
+				    "Month Name", FORMAT ( [Date], "MMMM" ),
+				    "Month Short", FORMAT ( [Date], "MMM" ),
+				    "Quarter", "Q" & FORMAT ( [Date], "Q" ),
+				    "Year Quarter", FORMAT ( [Date], "YYYY" ) & "-Q" & FORMAT ( [Date], "Q" ),
+				    "Day of Week Number", WEEKDAY ( [Date], 2 ), 
+				    "Day of Week", FORMAT ( [Date], "dddd" ),
+				    "Day Short", FORMAT ( [Date], "ddd" ),
+				    "Is Weekend", IF ( WEEKDAY ( [Date], 2 ) IN {6, 7}, "Weekend", "Weekday" ),
+				    "Year Month", FORMAT ( [Date], "YYYY-MM" )
+				)
+				```
+
+	annotation PBI_Id = fbd14bb9383f4a6a92a502f00d8bd38b
+
